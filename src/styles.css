@@ -55,3 +55,9 @@
 .catalogue-status.connected{color:#91d8ae}.catalogue-status.connected i{background:#65d895}
 .catalogue-status.offline{color:#e9a0a0}.catalogue-status.offline i{background:#e27c7c}
 @media(max-width:640px){.catalogue-status{font-size:0;padding:8px}.catalogue-status i{width:8px;height:8px}}
+
+/* Full-screen playback controls */
+.fullscreen-controls{display:flex;align-items:center;justify-content:center;gap:30px;padding:2px 0 4px}
+.fullscreen-controls button{width:44px;height:44px;border:0;border-radius:50%;background:#ffffff12;color:#f4ecff;display:grid;place-items:center}
+.fullscreen-controls .fullscreen-play{width:58px;height:58px;background:#c0a6fa;color:#17121f;box-shadow:0 0 28px #a77af355}
+@media(max-width:640px){.fullscreen-controls{gap:24px}.fullscreen-controls button{width:42px;height:42px}.fullscreen-controls .fullscreen-play{width:56px;height:56px}.youtube-embed-wrap{min-height:190px}}
