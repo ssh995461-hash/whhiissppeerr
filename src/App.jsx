@@ -217,7 +217,12 @@ export default function App() {
       <div className="full-player-content">
         <div className="full-player-art"><Cover track={active} large /></div>
         <div className="full-player-info"><span className="eyebrow">NOW PLAYING ON WHISPER</span><h2>{active.title}</h2><p>{active.artist}</p><div className="player-wave" aria-hidden="true">{Array.from({length:38},(_,i)=><i key={i} style={{height: `${12 + ((i*17)%34)}px`}} />)}</div></div>
-        {active.videoId ? <div className="youtube-embed-wrap"><iframe ref={playerFrame} key={active.videoId} src={`https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : '')}`} title={`Play ${active.title}`} allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This demo track has no playable audio source.</strong><span>Search a song and choose a result from the YouTube Music Songs tab.</span></div>}
+        <div className="fullscreen-controls">
+          <button onClick={prevTrack} aria-label="Previous track"><SkipBack size={23} fill="currentColor"/></button>
+          <button className="fullscreen-play" onClick={togglePlayback} aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause size={25} fill="currentColor"/> : <Play size={25} fill="currentColor"/>}</button>
+          <button onClick={nextTrack} aria-label="Next track"><SkipForward size={23} fill="currentColor"/></button>
+        </div>
+        {active.videoId ? <div className="youtube-embed-wrap"><iframe ref={playerFrame} key={active.videoId} src={`https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : '')}`} title={`Play ${active.title}`} allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This selection has no playable YouTube video ID.</strong><span>Search in Whisper and select a result under Songs. Demo recommendations are display-only.</span></div>}
         <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
       </div>
     </div>}
