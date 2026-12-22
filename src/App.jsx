@@ -115,11 +115,25 @@ export default function App() {
       try {
         const configuredBase = import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com';
         const base = configuredBase.endsWith('/') ? configuredBase.slice(0, -1) : configuredBase;
-        const response = await fetch(`${base}/api/search?q=${encodeURIComponent(track.title + ' ' + track.artist)}&filter=songs&limit=8`);
-        if (!response.ok) throw new Error('Catalogue unavailable');
-        const data = await response.json();
-        const match = (data.results || []).find(item => item.videoId);
-        if (!match) throw new Error('No playable video found for this selection');
+        const searchTerm = track.title + ' ' + track.artist;
+        const requestCatalogue = async (filter) => {
+          const response = await fetch(`${base}/api/search?q=${encodeURIComponent(searchTerm)}&filter=${filter}&limit=12`);
+          if (!response.ok) throw new Error('Catalogue unavailable');
+          const data = await response.json();
+          return Array.isArray(data.results) ? data.results : [];
+        };
+        // Some YouTube Music song entries omit videoId. Fall back to the Videos
+        // catalogue for the same title/artist, which returns embeddable video IDs.
+        let candidates = await requestCatalogue('songs');
+        let match = candidates.find(item => item.videoId);
+        if (!match) {
+          candidates = await requestCatalogue('videos');
+          const normalized = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+          const title = normalized(track.title);
+          match = candidates.find(item => item.videoId && normalized(item.title).includes(title)) ||
+            candidates.find(item => item.videoId) || null;
+        }
+        if (!match) throw new Error('No YouTube video ID was returned by either Songs or Videos search.');
         const resolved = {
           ...track,
           id: match.id || match.videoId,
@@ -134,7 +148,7 @@ export default function App() {
         setPlaying(true);
       } catch (error) {
         setPlaying(false);
-        setSearchError('Could not find a playable video for this song. Try searching for it directly.');
+        setSearchError('Whisper could not find a YouTube video ID for this selection. Try another result or search under Videos.');
       }
       return;
     }
