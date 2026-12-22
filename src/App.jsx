@@ -34,8 +34,19 @@ export default function App() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [searchType, setSearchType] = useState('songs');
+  const [catalogueStatus, setCatalogueStatus] = useState('checking');
   const [playerOpen, setPlayerOpen] = useState(false);
   const playerFrame = useRef(null);
+
+  useEffect(() => {
+    const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\\/$/, '');
+    const controller = new AbortController();
+    fetch(base + '/', { signal: controller.signal })
+      .then(response => { if (!response.ok) throw new Error('offline'); return response.json(); })
+      .then(data => setCatalogueStatus(data.status === 'ok' ? 'connected' : 'offline'))
+      .catch(error => { if (error.name !== 'AbortError') setCatalogueStatus('offline'); });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const term = query.trim();
@@ -56,6 +67,8 @@ export default function App() {
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) throw new Error('Catalogue service is unavailable.');
         const data = await response.json();
+        if (!Array.isArray(data.results)) throw new Error('Invalid catalogue response');
+        setCatalogueStatus('connected');
         setSearchResults((data.results || []).map((item, index) => ({
           id: item.id || `ytm-${index}`,
           videoId: item.videoId || '',
@@ -71,7 +84,8 @@ export default function App() {
       } catch (error) {
         if (error.name !== 'AbortError') {
           setSearchResults([]);
-          setSearchError('Could not reach the music catalogue. Check your connection and try again.');
+          setCatalogueStatus('offline');
+          setSearchError('Could not reach YouTube Music. The catalogue service may be waking up; try again in a moment.');
         }
       } finally {
         if (!controller.signal.aborted) setSearchLoading(false);
@@ -141,7 +155,7 @@ export default function App() {
     <main className="main-content">
       <header className="topbar">
         <div className="mobile-brand"><Music2 size={21}/> whisper<span>.</span></div>
-        <div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search songs, artists, moods..." /><kbd>⌘ K</kbd></div>
+        <div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search songs, artists, moods..." /><kbd>⌘ K</kbd></div><span className={`catalogue-status ${catalogueStatus}`}><i />{catalogueStatus === "connected" ? "YT Music connected" : catalogueStatus === "checking" ? "Connecting…" : "Catalogue offline"}</span>
         <div className="top-actions">
           <button className="icon-button" aria-label="Toggle mood lighting" onClick={() => setLighting(!lighting)}>{lighting ? <Moon size={18}/> : <Sun size={18}/>}</button>
           <div className="avatar small-avatar">W</div>
