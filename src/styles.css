@@ -49,3 +49,9 @@
 .full-player-actions button{display:flex;align-items:center;gap:7px;padding:10px 15px;border:1px solid #ffffff20;border-radius:24px;background:#ffffff0b;color:#d8c9f2;font-size:11px}
 .full-player-actions button.liked{color:#d3aaff;border-color:#bd91f555}
 @media(max-width:640px){.now-playing-screen{padding:55px 17px 35px}.full-player-content{padding-top:10px;gap:15px}.full-player-art{width:min(230px,62vw)}.youtube-embed-wrap{border-radius:10px}}
+
+.catalogue-status{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:10px;color:#a9a1b8;padding:8px 10px;border:1px solid #ffffff14;border-radius:20px;background:#ffffff08}
+.catalogue-status i{width:7px;height:7px;border-radius:50%;background:#e0ad65;box-shadow:0 0 9px currentColor}
+.catalogue-status.connected{color:#91d8ae}.catalogue-status.connected i{background:#65d895}
+.catalogue-status.offline{color:#e9a0a0}.catalogue-status.offline i{background:#e27c7c}
+@media(max-width:640px){.catalogue-status{font-size:0;padding:8px}.catalogue-status i{width:8px;height:8px}}
