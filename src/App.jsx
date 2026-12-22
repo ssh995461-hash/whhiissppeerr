@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  AudioLines, Search, Home, Compass, Library, Heart, Play, Pause,
+  Music2, Search, Home, Compass, Library, Heart, Play, Pause,
   SkipBack, SkipForward, Shuffle, Repeat2, Volume2, MoreHorizontal,
   Sparkles, Moon, Sun, Headphones, Plus, X, Music2
 } from 'lucide-react';
@@ -17,7 +17,7 @@ const tracks = [
 function Cover({ track, large = false }) {
   return <div className={`cover ${track.color} ${large ? 'cover-large' : ''}`}>
     <div className="cover-orb" />
-    <AudioLines size={large ? 35 : 22} strokeWidth={1.5} />
+    <Music2 size={large ? 35 : 22} strokeWidth={1.5} />
   </div>;
 }
 
@@ -54,7 +54,7 @@ export default function App() {
   return <div className={`app-shell ${lighting ? 'mood-lighting' : ''}`}>
     <aside className="sidebar">
       <a className="brand" href="#" onClick={() => setTab('Home')}>
-        <span className="brand-mark"><AudioLines size={22} /></span>
+        <span className="brand-mark"><Music2 size={22} /></span>
         <span>whisper<span className="brand-dot">.</span><small>MUSIC, IN YOUR MOOD</small></span>
       </a>
       <div className="nav-label">MENU</div>
@@ -76,7 +76,7 @@ export default function App() {
 
     <main className="main-content">
       <header className="topbar">
-        <div className="mobile-brand"><AudioLines size={21}/> whisper<span>.</span></div>
+        <div className="mobile-brand"><Music2 size={21}/> whisper<span>.</span></div>
         <div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search songs, artists, moods..." /><kbd>⌘ K</kbd></div>
         <div className="top-actions">
           <button className="icon-button" aria-label="Toggle mood lighting" onClick={() => setLighting(!lighting)}>{lighting ? <Moon size={18}/> : <Sun size={18}/>}</button>
@@ -88,7 +88,7 @@ export default function App() {
         <div><div className="eyebrow"><span className="eyebrow-line"/> YOUR SOUND, YOUR SPACE</div>
           <h1>Find your <em>frequency.</em></h1>
           <p>A little space to feel everything.</p></div>
-        <div className="welcome-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><AudioLines size={54}/></div>
+        <div className="welcome-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><Music2 size={54}/></div>
       </section>
 
       <section className="mood-section">
