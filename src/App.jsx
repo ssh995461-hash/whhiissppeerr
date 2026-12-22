@@ -113,7 +113,8 @@ export default function App() {
       setPlaying(false);
       setPlayerOpen(true);
       try {
-        const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\\/$/, '');
+        const configuredBase = import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com';
+        const base = configuredBase.endsWith('/') ? configuredBase.slice(0, -1) : configuredBase;
         const response = await fetch(`${base}/api/search?q=${encodeURIComponent(track.title + ' ' + track.artist)}&filter=songs&limit=8`);
         if (!response.ok) throw new Error('Catalogue unavailable');
         const data = await response.json();
