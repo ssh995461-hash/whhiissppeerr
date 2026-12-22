@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   Music2, Search, Home, Compass, Library, Heart, Play, Pause,
   SkipBack, SkipForward, Shuffle, Repeat2, Volume2, MoreHorizontal,
-  Sparkles, Moon, Sun, Headphones, Plus, X, Music2
+  Sparkles, Moon, Sun, Headphones, Plus, X
 } from 'lucide-react';
 
 const tracks = [
