@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Music2, Search, Home, Compass, Library, Heart, Play, Pause,
   SkipBack, SkipForward, Shuffle, Repeat2, Volume2, MoreHorizontal,
@@ -15,9 +15,8 @@ const tracks = [
 ];
 
 function Cover({ track, large = false }) {
-  return <div className={`cover ${track.color} ${large ? 'cover-large' : ''}`}>
-    <div className="cover-orb" />
-    <Music2 size={large ? 35 : 22} strokeWidth={1.5} />
+  return <div className={`cover ${track.color || 'cover-violet'} ${large ? 'cover-large' : ''}`}>
+    {track.artworkUrl ? <img className="cover-artwork" src={track.artworkUrl} alt={`${track.title} cover`} /> : <><div className="cover-orb" /><Music2 size={large ? 35 : 22} strokeWidth={1.5} /></>}
   </div>;
 }
 
@@ -31,12 +30,59 @@ export default function App() {
   const [flowOpen, setFlowOpen] = useState(false);
   const [flowMessage, setFlowMessage] = useState('');
   const [lighting, setLighting] = useState(true);
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState('');
 
-  const visibleTracks = useMemo(() => tracks.filter(t =>
-    (mood === 'All' || t.mood === mood) &&
-    (t.title + t.artist).toLowerCase().includes(query.toLowerCase()) &&
-    (tab !== 'Liked' || liked.includes(t.id))
-  ), [query, mood, tab, liked]);
+  useEffect(() => {
+    const term = query.trim();
+    if (!term) {
+      setSearchResults([]);
+      setSearchError('');
+      setSearchLoading(false);
+      return;
+    }
+    if (term.length < 2) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearchLoading(true);
+      setSearchError('');
+      try {
+        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=30&media=music`;
+        const response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error('Music search is temporarily unavailable.');
+        const data = await response.json();
+        setSearchResults((data.results || []).map((item, index) => ({
+          id: item.trackId || `search-${index}`,
+          title: item.trackName || 'Unknown track',
+          artist: item.artistName || 'Unknown artist',
+          album: item.collectionName || '',
+          artworkUrl: (item.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+          previewUrl: item.previewUrl || '',
+          duration: item.trackTimeMillis ? `${Math.floor(item.trackTimeMillis / 60000)}:${String(Math.floor(item.trackTimeMillis / 1000) % 60).padStart(2, '0')}` : '--:--',
+          color: 'cover-violet'
+        })));
+      } catch (error) {
+        if (error.name !== 'AbortError') setSearchError('Could not reach music search. Check your connection and try again.');
+      } finally {
+        if (!controller.signal.aborted) setSearchLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query]);
+
+  const visibleTracks = useMemo(() => {
+    const source = query.trim() ? searchResults : tracks;
+    return source.filter(t =>
+      (mood === 'All' || !query.trim() && t.mood === mood) &&
+      (tab !== 'Liked' || liked.includes(t.id))
+    );
+  }, [query, searchResults, mood, tab, liked]);
 
   const playTrack = (track) => { setActive(track); setPlaying(true); };
   const toggleLike = (id) => setLiked(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
@@ -101,13 +147,17 @@ export default function App() {
       <section className="tracks-section">
         <div className="section-heading track-heading"><div><span className="eyebrow">{tab === 'Liked' ? 'SAVED FOR LATER' : 'PICKED FOR THIS MOMENT'}</span><h2>{tab === 'Liked' ? 'Your favourites' : 'Made for this moment'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
         <div className="track-grid">
+          {searchLoading && <div className="search-status">Searching songs and artists…</div>}
+          {searchError && <div className="search-status">{searchError}</div>}
+          {!searchLoading && query.trim().length === 1 && <div className="search-status">Type at least 2 characters to search.</div>}
           {visibleTracks.map((track, i) => <article className="track-card" key={track.id}>
             <button className="art-button" onClick={() => playTrack(track)}><Cover track={track}/><span className="art-play"><Play size={19} fill="currentColor"/></span></button>
             <div className="track-meta"><div><strong>{track.title}</strong><span>{track.artist}</span></div>
               <button className={liked.includes(track.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(track.id)} aria-label="Like song"><Heart size={17} fill={liked.includes(track.id) ? 'currentColor' : 'none'}/></button>
             </div>
           </article>)}
-          {visibleTracks.length === 0 && <div className="empty-state"><Music2 size={25}/><strong>No songs found</strong><span>Try another search or mood.</span></div>}
+          {!searchLoading && !searchError && query.trim().length >= 2 && visibleTracks.length === 0 && <div className="empty-state"><Music2 size={25}/><strong>No songs found</strong><span>Try a different artist or song name.</span></div>}
+          {!query.trim() && visibleTracks.length === 0 && <div className="empty-state"><Music2 size={25}/><strong>No songs found</strong><span>Try another mood.</span></div>}
         </div>
       </section>
 
