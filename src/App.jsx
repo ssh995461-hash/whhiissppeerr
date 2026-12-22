@@ -33,48 +33,53 @@ export default function App() {
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
+  const [searchType, setSearchType] = useState('songs');
 
   useEffect(() => {
     const term = query.trim();
-    if (!term) {
+    if (!term || term.length < 2) {
       setSearchResults([]);
       setSearchError('');
       setSearchLoading(false);
       return;
     }
-    if (term.length < 2) return;
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       setSearchLoading(true);
       setSearchError('');
       try {
-        const url = `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=30&media=music`;
+        const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'http://localhost:8000').replace(/\\/$/, '');
+        const url = `${base}/api/search?q=${encodeURIComponent(term)}&filter=${encodeURIComponent(searchType)}&limit=30`;
         const response = await fetch(url, { signal: controller.signal });
-        if (!response.ok) throw new Error('Music search is temporarily unavailable.');
+        if (!response.ok) throw new Error('Catalogue service is unavailable.');
         const data = await response.json();
         setSearchResults((data.results || []).map((item, index) => ({
-          id: item.trackId || `search-${index}`,
-          title: item.trackName || 'Unknown track',
-          artist: item.artistName || 'Unknown artist',
-          album: item.collectionName || '',
-          artworkUrl: (item.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
-          previewUrl: item.previewUrl || '',
-          duration: item.trackTimeMillis ? `${Math.floor(item.trackTimeMillis / 60000)}:${String(Math.floor(item.trackTimeMillis / 1000) % 60).padStart(2, '0')}` : '--:--',
-          color: 'cover-violet'
+          id: item.id || `ytm-${index}`,
+          videoId: item.videoId || '',
+          browseId: item.browseId || '',
+          title: item.title || 'Unknown title',
+          artist: item.artist || (item.resultType === 'artists' ? 'Artist' : 'Unknown artist'),
+          album: item.album || '',
+          artworkUrl: item.artworkUrl || '',
+          duration: item.duration || '--:--',
+          color: 'cover-violet',
+          resultType: item.resultType || searchType
         })));
       } catch (error) {
-        if (error.name !== 'AbortError') setSearchError('Could not reach music search. Check your connection and try again.');
+        if (error.name !== 'AbortError') {
+          setSearchError('YouTube Music catalogue is not connected yet. The backend must be deployed and VITE_CATALOGUE_API_URL configured.');
+        }
       } finally {
         if (!controller.signal.aborted) setSearchLoading(false);
       }
-    }, 350);
+    }, 400);
 
     return () => {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query]);
+  }, [query, searchType]);
 
   const visibleTracks = useMemo(() => {
     const source = query.trim() ? searchResults : tracks;
@@ -142,6 +147,9 @@ export default function App() {
         <div className="mood-chips">
           {['All', 'Dreamy', 'Calm', 'Melancholy'].map(item => <button key={item} onClick={() => {setMood(item); setTab('Home');}} className={mood === item ? 'mood-chip active' : 'mood-chip'}>{item === 'Dreamy' ? '✧ ' : item === 'Calm' ? '☾ ' : item === 'Melancholy' ? '⌁ ' : ''}{item}</button>)}
         </div>
+        {query.trim().length >= 2 && <div className="mood-chips search-type-chips">
+          {['songs', 'videos', 'albums', 'artists', 'playlists'].map(type => <button key={type} onClick={() => setSearchType(type)} className={searchType === type ? 'mood-chip active' : 'mood-chip'}>{type[0].toUpperCase() + type.slice(1)}</button>)}
+        </div>}
       </section>
 
       <section className="tracks-section">
@@ -152,7 +160,7 @@ export default function App() {
           {!searchLoading && query.trim().length === 1 && <div className="search-status">Type at least 2 characters to search.</div>}
           {visibleTracks.map((track, i) => <article className="track-card" key={track.id}>
             <button className="art-button" onClick={() => playTrack(track)}><Cover track={track}/><span className="art-play"><Play size={19} fill="currentColor"/></span></button>
-            <div className="track-meta"><div className="track-copy"><strong>{track.title}</strong><span>{track.artist}</span><a className="youtube-link" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${track.title} ${track.artist}`) }`} target="_blank" rel="noreferrer">Find on YouTube ↗</a></div>
+            <div className="track-meta"><div className="track-copy"><strong>{track.title}</strong><span>{track.artist}</span><span className="track-album">{track.album || (track.resultType ? `YouTube Music · ${track.resultType}` : track.mood || "Whisper selection")}</span></div>
               <button className={liked.includes(track.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(track.id)} aria-label="Like song"><Heart size={17} fill={liked.includes(track.id) ? 'currentColor' : 'none'}/></button>
             </div>
           </article>)}
