@@ -39,7 +39,7 @@ export default function App() {
   const playerFrame = useRef(null);
 
   useEffect(() => {
-    const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\\/$/, '');
+    const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\/$/, '');
     const controller = new AbortController();
     fetch(base + '/', { signal: controller.signal })
       .then(response => { if (!response.ok) throw new Error('offline'); return response.json(); })
