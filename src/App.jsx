@@ -138,13 +138,13 @@ export default function App() {
 
       <section className="welcome-row">
         <div><div className="eyebrow"><span className="eyebrow-line"/> YOUR SOUND, YOUR SPACE</div>
-          <h1>Find your <em>frequency.</em></h1>
-          <p>A little space to feel everything.</p></div>
+          <h1>Good evening,<br/><em>Music Lover ♡</em></h1>
+          <p>Find the sound that feels like you.</p></div>
         <div className="welcome-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><Music2 size={54}/></div>
       </section>
 
       <section className="mood-section">
-        <div className="section-heading"><div><span className="eyebrow">TUNE INTO YOURSELF</span><h2>What's the mood?</h2></div><span className="subtle">Choose a feeling to begin</span></div>
+        <div className="section-heading"><div><span className="eyebrow">TUNE INTO YOURSELF</span><h2>Choose your mood</h2></div><span className="subtle">Choose a feeling to begin</span></div>
         <div className="mood-chips">
           {['All', 'Dreamy', 'Calm', 'Melancholy'].map(item => <button key={item} onClick={() => {setMood(item); setTab('Home');}} className={mood === item ? 'mood-chip active' : 'mood-chip'}>{item === 'Dreamy' ? '✧ ' : item === 'Calm' ? '☾ ' : item === 'Melancholy' ? '⌁ ' : ''}{item}</button>)}
         </div>
@@ -153,8 +153,12 @@ export default function App() {
         </div>}
       </section>
 
+      {!query.trim() && <section className="featured-playlist">
+        <div className="featured-copy"><span className="eyebrow">MADE FOR YOUR MOMENT</span><h2>Dreamscape</h2><p>A playlist for your late-night thoughts.</p><button onClick={() => { setMood('Dreamy'); setTab('Home'); }}>Explore playlist <Play size={15} fill="currentColor"/></button></div>
+        <div className="featured-art"><div className="featured-sun"/><div className="featured-horizon"/><div className="featured-tree">✦</div></div>
+      </section>}
       <section className="tracks-section">
-        <div className="section-heading track-heading"><div><span className="eyebrow">{tab === 'Liked' ? 'SAVED FOR LATER' : 'PICKED FOR THIS MOMENT'}</span><h2>{tab === 'Liked' ? 'Your favourites' : 'Made for this moment'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
+        <div className="section-heading track-heading"><div><span className="eyebrow">{query.trim() ? 'YOUTUBE MUSIC CATALOGUE' : tab === 'Liked' ? 'SAVED FOR LATER' : 'YOUR DAILY SOUNDTRACK'}</span><h2>{query.trim() ? 'Search results' : tab === 'Liked' ? 'Your favourites' : 'Trending songs'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
         <div className="track-grid">
           {searchLoading && <div className="search-status">Searching songs and artists…</div>}
           {searchError && <div className="search-status">{searchError}</div>}
@@ -171,9 +175,11 @@ export default function App() {
       </section>
 
       <section className="note-card"><div className="note-symbol"><Headphones size={22}/></div><div><span className="eyebrow">A NOTE FROM WHISPER</span><h3>Some moments deserve their own soundtrack.</h3><p>Take a breath. Find a song. Stay a while.</p></div><div className="note-decoration">♫</div></section>
+      <section className="artist-spotlight"><div className="artist-avatar">♫</div><div><span className="eyebrow">DISCOVER AN ARTIST</span><h3>Find your next favourite voice</h3><p>Search artists and explore their music catalogue.</p></div><button onClick={() => { setQuery('Arijit Singh'); setSearchType('artists'); }}>Discover <span>↗</span></button></section>
       <footer>WHISPER MUSIC <span>·</span> A QUIETER WAY TO FEEL EVERY SONG</footer>
     </main>
 
+    <nav className="mobile-nav">{[[Home,'Home'],[Search,'Search'],[Library,'Library'],[Heart,'Liked']].map(([Icon,label]) => <button key={label} className={tab === label ? 'active' : ''} onClick={() => { setTab(label); if(label === 'Search') document.querySelector('.search-box input')?.focus(); }}><Icon size={19}/><span>{label}</span></button>)}</nav>
     <div className="player-bar">
       <div className="now-playing" role="button" tabIndex={0} onClick={() => setPlayerOpen(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setPlayerOpen(true); }}><Cover track={active}/><div><strong>{active.title}</strong><span>{active.artist}</span></div><button className={liked.includes(active.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(active.id)}><Heart size={16} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/></button></div>
       <div className="player-center"><div className="player-controls"><button aria-label="Shuffle"><Shuffle size={16}/></button><button onClick={prevTrack} aria-label="Previous"><SkipBack size={18} fill="currentColor"/></button><button className="play-main" onClick={() => setPlaying(!playing)} aria-label="Play or pause">{playing ? <Pause size={18} fill="currentColor"/> : <Play size={18} fill="currentColor"/>}</button><button onClick={nextTrack} aria-label="Next"><SkipForward size={18} fill="currentColor"/></button><button aria-label="Repeat"><Repeat2 size={16}/></button></div><div className="progress-row"><span>0:42</span><div className="progress-track"><div className="progress-fill"/></div><span>{active.duration}</span></div></div>
@@ -184,7 +190,7 @@ export default function App() {
       <button className="player-close" onClick={() => setPlayerOpen(false)} aria-label="Close player"><X size={22}/></button>
       <div className="full-player-content">
         <div className="full-player-art"><Cover track={active} large /></div>
-        <div className="full-player-info"><span className="eyebrow">NOW PLAYING ON WHISPER</span><h2>{active.title}</h2><p>{active.artist}</p></div>
+        <div className="full-player-info"><span className="eyebrow">NOW PLAYING ON WHISPER</span><h2>{active.title}</h2><p>{active.artist}</p><div className="player-wave" aria-hidden="true">{Array.from({length:38},(_,i)=><i key={i} style={{height: `${12 + ((i*17)%34)}px`}} />)}</div></div>
         {active.videoId ? <div className="youtube-embed-wrap"><iframe key={active.videoId} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0`} title={`Play ${active.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This item has no playable video ID.</strong><span>Choose a song result from the Songs tab to play it here.</span></div>}
         <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
       </div>
