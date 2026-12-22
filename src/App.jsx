@@ -36,7 +36,10 @@ export default function App() {
   const [searchType, setSearchType] = useState('songs');
   const [catalogueStatus, setCatalogueStatus] = useState('checking');
   const [playerOpen, setPlayerOpen] = useState(false);
-  const playerFrame = useRef(null);
+  const playerHost = useRef(null);
+  const youtubePlayer = useRef(null);
+  const [playerError, setPlayerError] = useState('');
+  const [playerStatus, setPlayerStatus] = useState('');
 
   useEffect(() => {
         const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\/$/, '');
@@ -98,6 +101,111 @@ export default function App() {
     };
   }, [query, searchType]);
 
+
+  useEffect(() => {
+    if (!playerOpen || !active.videoId || !playerHost.current) return;
+    let cancelled = false;
+    setPlayerError('');
+    setPlayerStatus('Loading YouTube player…');
+
+    const loadApi = () => new Promise((resolve, reject) => {
+      if (window.YT && window.YT.Player) { resolve(window.YT); return; }
+      const previous = window.onYouTubeIframeAPIReady;
+      const timeout = window.setTimeout(() => reject(new Error('YouTube player API did not load. Check your connection and try again.')), 18000);
+      window.onYouTubeIframeAPIReady = () => {
+        window.clearTimeout(timeout);
+        if (typeof previous === 'function') previous();
+        if (window.YT && window.YT.Player) resolve(window.YT);
+        else reject(new Error('YouTube player API failed to initialise.'));
+      };
+      if (!document.querySelector('script[data-whisper-youtube-api]')) {
+        const script = document.createElement('script');
+        script.src = 'https://www.youtube.com/iframe_api';
+        script.async = true;
+        script.dataset.whisperYoutubeApi = 'true';
+        script.onerror = () => { window.clearTimeout(timeout); reject(new Error('Could not load YouTube.')); };
+        document.head.appendChild(script);
+      }
+    });
+
+    loadApi().then(YT => {
+      if (cancelled || !playerHost.current) return;
+      if (youtubePlayer.current) {
+        try { youtubePlayer.current.destroy(); } catch {}
+        youtubePlayer.current = null;
+      }
+      youtubePlayer.current = new YT.Player(playerHost.current, {
+        width: '100%',
+        height: '100%',
+        videoId: active.videoId,
+        playerVars: {
+          autoplay: 1,
+          controls: 1,
+          playsinline: 1,
+          rel: 0,
+          enablejsapi: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: event => {
+            if (cancelled) return;
+            setPlayerStatus('Ready');
+            event.target.playVideo();
+          },
+          onStateChange: event => {
+            if (cancelled) return;
+            if (event.data === YT.PlayerState.PLAYING) {
+              setPlaying(true);
+              setPlayerStatus('Playing');
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              setPlaying(false);
+              setPlayerStatus('Paused');
+            } else if (event.data === YT.PlayerState.BUFFERING) {
+              setPlayerStatus('Buffering…');
+            } else if (event.data === YT.PlayerState.ENDED) {
+              setPlaying(false);
+              setPlayerStatus('Track ended');
+            }
+          },
+          onError: event => {
+            if (cancelled) return;
+            setPlaying(false);
+            const messages = {
+              2: 'YouTube returned an invalid video ID.',
+              5: 'This video cannot play in the embedded player.',
+              100: 'This video is unavailable or private.',
+              101: 'The video owner does not allow in-app playback.',
+              150: 'The video owner does not allow in-app playback.',
+              153: 'YouTube could not verify the player origin. Open Whisper from its StackBlitz preview URL.'
+            };
+            setPlayerError(messages[event.data] || `YouTube playback error (${event.data}).`);
+            setPlayerStatus('Playback unavailable');
+          },
+          onAutoplayBlocked: () => {
+            if (!cancelled) {
+              setPlaying(false);
+              setPlayerStatus('Tap Play in the YouTube player to start.');
+            }
+          }
+        }
+      });
+    }).catch(error => {
+      if (!cancelled) {
+        setPlayerError(error.message || 'Could not start YouTube player.');
+        setPlayerStatus('Player unavailable');
+        setPlaying(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      if (youtubePlayer.current) {
+        try { youtubePlayer.current.destroy(); } catch {}
+        youtubePlayer.current = null;
+      }
+    };
+  }, [playerOpen, active.videoId]);
+
   const visibleTracks = useMemo(() => {
     const source = query.trim() ? searchResults : tracks;
     return source.filter(t =>
@@ -157,26 +265,22 @@ export default function App() {
     setPlayerOpen(true);
   };
   const toggleLike = (id) => setLiked(old => { const next = old.includes(id) ? old.filter(x => x !== id) : [...old, id]; try { localStorage.setItem('whisper-liked', JSON.stringify(next)); } catch {} return next; });
-  const sendPlayerCommand = (func) => {
-    const frame = playerFrame.current;
-    // The iframe uses youtube-nocookie.com, so messages must target that exact origin.
-    if (frame?.contentWindow) {
-      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube-nocookie.com');
-    }
-  };
   const togglePlayback = () => {
-    if (!active.videoId) { setPlayerOpen(true); setPlaying(false); return; }
-    sendPlayerCommand(playing ? 'pauseVideo' : 'playVideo');
-    setPlaying(value => !value);
+    const player = youtubePlayer.current;
+    if (!player || !active.videoId) {
+      setPlayerOpen(true);
+      setPlayerStatus('Loading player…');
+      return;
+    }
+    if (playing) player.pauseVideo();
+    else player.playVideo();
   };
   const moveTrack = (direction) => {
     const list = query.trim() ? searchResults.filter(t => t.videoId) : tracks;
     if (!list.length) { setPlaying(false); return; }
     const index = list.findIndex(t => t.id === active.id);
     const next = index < 0 ? 0 : (index + direction + list.length) % list.length;
-    setActive(list[next]);
-    setPlaying(Boolean(list[next].videoId));
-    setPlayerOpen(true);
+    playTrack(list[next]);
   };
   const nextTrack = () => moveTrack(1);
   const prevTrack = () => moveTrack(-1);
@@ -274,7 +378,7 @@ export default function App() {
           <button className="fullscreen-play" onClick={togglePlayback} aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause size={25} fill="currentColor"/> : <Play size={25} fill="currentColor"/>}</button>
           <button onClick={nextTrack} aria-label="Next track"><SkipForward size={23} fill="currentColor"/></button>
         </div>
-        {active.videoId ? <div className="youtube-embed-wrap"><iframe ref={playerFrame} key={active.videoId} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&controls=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : '')}`} title={`Play ${active.title}`} allow="autoplay; encrypted-media; picture-in-picture; web-share" onLoad={() => { if (playing) playerFrame.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [] }), "https://www.youtube-nocookie.com"); }} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This selection has no playable YouTube video ID.</strong><span>Search in Whisper and select a result under Songs. Demo recommendations are display-only.</span></div>}
+        {active.videoId ? <div className="youtube-embed-wrap"><div className="youtube-player-host" ref={playerHost} /><div className="youtube-player-status">{playerStatus}</div>{playerError && <div className="youtube-player-error">{playerError}</div>}</div> : <div className="player-unavailable"><Music2 size={25}/><strong>This track is being matched to a playable YouTube video.</strong><span>Try searching for the song and choosing a Songs or Videos result.</span></div>}
         <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
       </div>
     </div>}
