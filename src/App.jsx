@@ -106,7 +106,41 @@ export default function App() {
     );
   }, [query, searchResults, mood, tab, liked]);
 
-  const playTrack = (track) => { setActive(track); setPlaying(Boolean(track.videoId)); setPlayerOpen(true); };
+  const playTrack = async (track) => {
+    // Home recommendations are display-only, so resolve them to a real catalogue video first.
+    if (!track.videoId) {
+      setActive(track);
+      setPlaying(false);
+      setPlayerOpen(true);
+      try {
+        const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\\/$/, '');
+        const response = await fetch(`${base}/api/search?q=${encodeURIComponent(track.title + ' ' + track.artist)}&filter=songs&limit=8`);
+        if (!response.ok) throw new Error('Catalogue unavailable');
+        const data = await response.json();
+        const match = (data.results || []).find(item => item.videoId);
+        if (!match) throw new Error('No playable video found for this selection');
+        const resolved = {
+          ...track,
+          id: match.id || match.videoId,
+          videoId: match.videoId,
+          title: match.title || track.title,
+          artist: match.artist || track.artist,
+          album: match.album || '',
+          artworkUrl: match.artworkUrl || track.artworkUrl || '',
+          duration: match.duration || track.duration
+        };
+        setActive(resolved);
+        setPlaying(true);
+      } catch (error) {
+        setPlaying(false);
+        setSearchError('Could not find a playable video for this song. Try searching for it directly.');
+      }
+      return;
+    }
+    setActive(track);
+    setPlaying(true);
+    setPlayerOpen(true);
+  };
   const toggleLike = (id) => setLiked(old => { const next = old.includes(id) ? old.filter(x => x !== id) : [...old, id]; try { localStorage.setItem('whisper-liked', JSON.stringify(next)); } catch {} return next; });
   const sendPlayerCommand = (func) => {
     const frame = playerFrame.current;
