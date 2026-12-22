@@ -49,7 +49,7 @@ export default function App() {
       setSearchLoading(true);
       setSearchError('');
       try {
-        const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\\/$/, '');
+        const base = (import.meta.env.VITE_CATALOGUE_API_URL || 'https://whisper-music-catalogue.onrender.com').replace(/\/$/, '');
         const url = `${base}/api/search?q=${encodeURIComponent(term)}&filter=${encodeURIComponent(searchType)}&limit=30`;
         const response = await fetch(url, { signal: controller.signal });
         if (!response.ok) throw new Error('Catalogue service is unavailable.');
