@@ -34,6 +34,7 @@ export default function App() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState('');
   const [searchType, setSearchType] = useState('songs');
+  const [playerOpen, setPlayerOpen] = useState(false);
 
   useEffect(() => {
     const term = query.trim();
@@ -89,7 +90,7 @@ export default function App() {
     );
   }, [query, searchResults, mood, tab, liked]);
 
-  const playTrack = (track) => { setActive(track); setPlaying(true); };
+  const playTrack = (track) => { setActive(track); setPlaying(true); setPlayerOpen(true); };
   const toggleLike = (id) => setLiked(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const nextTrack = () => {
     const index = tracks.findIndex(t => t.id === active.id);
@@ -174,10 +175,20 @@ export default function App() {
     </main>
 
     <div className="player-bar">
-      <div className="now-playing"><Cover track={active}/><div><strong>{active.title}</strong><span>{active.artist}</span></div><button className={liked.includes(active.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(active.id)}><Heart size={16} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/></button></div>
+      <button className="now-playing" onClick={() => setPlayerOpen(true)} aria-label="Open full-screen player"><Cover track={active}/><div><strong>{active.title}</strong><span>{active.artist}</span></div><button className={liked.includes(active.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(active.id)}><Heart size={16} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/></button></div>
       <div className="player-center"><div className="player-controls"><button aria-label="Shuffle"><Shuffle size={16}/></button><button onClick={prevTrack} aria-label="Previous"><SkipBack size={18} fill="currentColor"/></button><button className="play-main" onClick={() => setPlaying(!playing)} aria-label="Play or pause">{playing ? <Pause size={18} fill="currentColor"/> : <Play size={18} fill="currentColor"/>}</button><button onClick={nextTrack} aria-label="Next"><SkipForward size={18} fill="currentColor"/></button><button aria-label="Repeat"><Repeat2 size={16}/></button></div><div className="progress-row"><span>0:42</span><div className="progress-track"><div className="progress-fill"/></div><span>{active.duration}</span></div></div>
       <div className="player-extra"><Volume2 size={18}/><div className="volume-track"><div/></div><button onClick={() => setFlowOpen(true)} title="Open Flow"><Sparkles size={18}/></button></div>
     </div>
+
+    {playerOpen && <div className="now-playing-screen">
+      <button className="player-close" onClick={() => setPlayerOpen(false)} aria-label="Close player"><X size={22}/></button>
+      <div className="full-player-content">
+        <div className="full-player-art"><Cover track={active} large /></div>
+        <div className="full-player-info"><span className="eyebrow">NOW PLAYING ON WHISPER</span><h2>{active.title}</h2><p>{active.artist}</p></div>
+        {active.videoId ? <div className="youtube-embed-wrap"><iframe key={active.videoId} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0`} title={`Play ${active.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This item has no playable video ID.</strong><span>Choose a song result from the Songs tab to play it here.</span></div>}
+        <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
+      </div>
+    </div>}
 
     {flowOpen && <div className="flow-backdrop" onClick={() => setFlowOpen(false)}><section className="flow-panel" onClick={e => e.stopPropagation()}>
       <div className="flow-panel-head"><div className="flow-icon"><Sparkles size={19}/></div><div><strong>Flow</strong><span>Your music companion</span></div><button onClick={() => setFlowOpen(false)}><X size={19}/></button></div>
