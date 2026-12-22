@@ -134,7 +134,7 @@ export default function App() {
         try { youtubePlayer.current.destroy(); } catch {}
         youtubePlayer.current = null;
       }
-      youtubePlayer.current = new YT.Player(playerHost.current, {
+      youtubePlayer.current = new YT.Player('whisper-youtube-player', {
         width: '100%',
         height: '100%',
         videoId: active.videoId,
@@ -149,6 +149,11 @@ export default function App() {
         events: {
           onReady: event => {
             if (cancelled) return;
+            const iframe = event.target.getIframe();
+            if (iframe) {
+              iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+              iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+            }
             setPlayerStatus('Ready');
             event.target.playVideo();
           },
@@ -378,7 +383,7 @@ export default function App() {
           <button className="fullscreen-play" onClick={togglePlayback} aria-label={playing ? "Pause" : "Play"}>{playing ? <Pause size={25} fill="currentColor"/> : <Play size={25} fill="currentColor"/>}</button>
           <button onClick={nextTrack} aria-label="Next track"><SkipForward size={23} fill="currentColor"/></button>
         </div>
-        {active.videoId ? <div className="youtube-embed-wrap"><div className="youtube-player-host" ref={playerHost} /><div className="youtube-player-status">{playerStatus}</div>{playerError && <div className="youtube-player-error"><span>{playerError}</span><a href={`https://www.youtube.com/watch?v=${encodeURIComponent(active.videoId)}`} target="_blank" rel="noopener noreferrer">Open this track on YouTube</a></div>}</div> : <div className="player-unavailable"><Music2 size={25}/><strong>This track is being matched to a playable YouTube video.</strong><span>Try searching for the song and choosing a Songs or Videos result.</span></div>}
+        {active.videoId ? <div className="youtube-embed-wrap"><div id="whisper-youtube-player" className="youtube-player-host" ref={playerHost} /><div className="youtube-player-status">{playerStatus}</div>{playerError && <div className="youtube-player-error"><span>{playerError}</span><a href={`https://www.youtube.com/watch?v=${encodeURIComponent(active.videoId)}`} target="_blank" rel="noopener noreferrer">Open this track on YouTube</a></div>}</div> : <div className="player-unavailable"><Music2 size={25}/><strong>This track is being matched to a playable YouTube video.</strong><span>Try searching for the song and choosing a Songs or Videos result.</span></div>}
         <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
       </div>
     </div>}
