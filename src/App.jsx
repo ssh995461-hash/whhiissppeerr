@@ -88,7 +88,7 @@ export default function App() {
     const source = query.trim() ? searchResults : tracks;
     return source.filter(t =>
       (mood === 'All' || !query.trim() && t.mood === mood) &&
-      ((tab !== 'Liked' && tab !== 'Your Library') || liked.includes(t.id))
+      ((tab !== 'Liked' && tab !== 'Your Library' && tab !== 'Library') || liked.includes(t.id))
     );
   }, [query, searchResults, mood, tab, liked]);
 
@@ -170,7 +170,7 @@ export default function App() {
         <div className="featured-art"><div className="featured-sun"/><div className="featured-horizon"/><div className="featured-tree">✦</div></div>
       </section>}
       <section className="tracks-section">
-        <div className="section-heading track-heading"><div><span className="eyebrow">{query.trim() ? 'YOUTUBE MUSIC CATALOGUE' : tab === 'Liked' || tab === 'Your Library' ? 'SAVED FOR LATER' : tab === 'Discover' ? 'EXPLORE MUSIC' : 'YOUR DAILY SOUNDTRACK'}</span><h2>{query.trim() ? 'Search results' : tab === 'Liked' || tab === 'Your Library' ? 'Your favourites' : tab === 'Discover' ? 'Discover music' : 'Trending songs'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
+        <div className="section-heading track-heading"><div><span className="eyebrow">{query.trim() ? 'YOUTUBE MUSIC CATALOGUE' : tab === 'Liked' || tab === 'Your Library' || tab === 'Library' ? 'SAVED FOR LATER' : tab === 'Discover' ? 'EXPLORE MUSIC' : 'YOUR DAILY SOUNDTRACK'}</span><h2>{query.trim() ? 'Search results' : tab === 'Liked' || tab === 'Your Library' ? 'Your favourites' : tab === 'Discover' ? 'Discover music' : 'Trending songs'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
         <div className="track-grid">
           {searchLoading && <div className="search-status">Searching songs and artists…</div>}
           {searchError && <div className="search-status">{searchError}</div>}
