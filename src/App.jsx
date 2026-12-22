@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Music2, Search, Home, Compass, Library, Heart, Play, Pause,
   SkipBack, SkipForward, Shuffle, Repeat2, Volume2, MoreHorizontal,
