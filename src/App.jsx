@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Music2, Search, Home, Compass, Library, Heart, Play, Pause,
   SkipBack, SkipForward, Shuffle, Repeat2, Volume2, MoreHorizontal,
@@ -26,7 +26,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [mood, setMood] = useState('All');
   const [tab, setTab] = useState('Home');
-  const [liked, setLiked] = useState([2, 5]);
+  const [liked, setLiked] = useState(() => { try { return JSON.parse(localStorage.getItem('whisper-liked') || '[2,5]'); } catch { return [2, 5]; } });
   const [flowOpen, setFlowOpen] = useState(false);
   const [flowMessage, setFlowMessage] = useState('');
   const [lighting, setLighting] = useState(true);
@@ -35,6 +35,7 @@ export default function App() {
   const [searchError, setSearchError] = useState('');
   const [searchType, setSearchType] = useState('songs');
   const [playerOpen, setPlayerOpen] = useState(false);
+  const playerFrame = useRef(null);
 
   useEffect(() => {
     const term = query.trim();
@@ -69,7 +70,8 @@ export default function App() {
         })));
       } catch (error) {
         if (error.name !== 'AbortError') {
-          setSearchError('YouTube Music catalogue is not connected yet. The backend must be deployed and VITE_CATALOGUE_API_URL configured.');
+          setSearchResults([]);
+          setSearchError('Could not reach the music catalogue. Check your connection and try again.');
         }
       } finally {
         if (!controller.signal.aborted) setSearchLoading(false);
@@ -86,22 +88,32 @@ export default function App() {
     const source = query.trim() ? searchResults : tracks;
     return source.filter(t =>
       (mood === 'All' || !query.trim() && t.mood === mood) &&
-      (tab !== 'Liked' || liked.includes(t.id))
+      ((tab !== 'Liked' && tab !== 'Your Library') || liked.includes(t.id))
     );
   }, [query, searchResults, mood, tab, liked]);
 
   const playTrack = (track) => { setActive(track); setPlaying(Boolean(track.videoId)); setPlayerOpen(true); };
-  const toggleLike = (id) => setLiked(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
-  const nextTrack = () => {
-    const index = tracks.findIndex(t => t.id === active.id);
-    setActive(tracks[(index + 1) % tracks.length]);
-    setPlaying(true);
+  const toggleLike = (id) => setLiked(old => { const next = old.includes(id) ? old.filter(x => x !== id) : [...old, id]; try { localStorage.setItem('whisper-liked', JSON.stringify(next)); } catch {} return next; });
+  const sendPlayerCommand = (func) => {
+    const frame = playerFrame.current;
+    if (frame?.contentWindow) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com');
   };
-  const prevTrack = () => {
-    const index = tracks.findIndex(t => t.id === active.id);
-    setActive(tracks[(index - 1 + tracks.length) % tracks.length]);
-    setPlaying(true);
+  const togglePlayback = () => {
+    if (!active.videoId) { setPlayerOpen(true); setPlaying(false); return; }
+    sendPlayerCommand(playing ? 'pauseVideo' : 'playVideo');
+    setPlaying(value => !value);
   };
+  const moveTrack = (direction) => {
+    const list = query.trim() ? searchResults.filter(t => t.videoId) : tracks;
+    if (!list.length) { setPlaying(false); return; }
+    const index = list.findIndex(t => t.id === active.id);
+    const next = index < 0 ? 0 : (index + direction + list.length) % list.length;
+    setActive(list[next]);
+    setPlaying(Boolean(list[next].videoId));
+    setPlayerOpen(true);
+  };
+  const nextTrack = () => moveTrack(1);
+  const prevTrack = () => moveTrack(-1);
 
   return <div className={`app-shell ${lighting ? 'mood-lighting' : ''}`}>
     <aside className="sidebar">
@@ -158,7 +170,7 @@ export default function App() {
         <div className="featured-art"><div className="featured-sun"/><div className="featured-horizon"/><div className="featured-tree">✦</div></div>
       </section>}
       <section className="tracks-section">
-        <div className="section-heading track-heading"><div><span className="eyebrow">{query.trim() ? 'YOUTUBE MUSIC CATALOGUE' : tab === 'Liked' ? 'SAVED FOR LATER' : 'YOUR DAILY SOUNDTRACK'}</span><h2>{query.trim() ? 'Search results' : tab === 'Liked' ? 'Your favourites' : 'Trending songs'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
+        <div className="section-heading track-heading"><div><span className="eyebrow">{query.trim() ? 'YOUTUBE MUSIC CATALOGUE' : tab === 'Liked' || tab === 'Your Library' ? 'SAVED FOR LATER' : tab === 'Discover' ? 'EXPLORE MUSIC' : 'YOUR DAILY SOUNDTRACK'}</span><h2>{query.trim() ? 'Search results' : tab === 'Liked' || tab === 'Your Library' ? 'Your favourites' : tab === 'Discover' ? 'Discover music' : 'Trending songs'}</h2></div><button className="text-button" onClick={() => {setTab('Discover');setMood('All');}}>Explore all <span>↗</span></button></div>
         <div className="track-grid">
           {searchLoading && <div className="search-status">Searching songs and artists…</div>}
           {searchError && <div className="search-status">{searchError}</div>}
@@ -182,7 +194,7 @@ export default function App() {
     <nav className="mobile-nav">{[[Home,'Home'],[Search,'Search'],[Library,'Library'],[Heart,'Liked']].map(([Icon,label]) => <button key={label} className={tab === label ? 'active' : ''} onClick={() => { setTab(label); if(label === 'Search') document.querySelector('.search-box input')?.focus(); }}><Icon size={19}/><span>{label}</span></button>)}</nav>
     <div className="player-bar">
       <div className="now-playing" role="button" tabIndex={0} onClick={() => setPlayerOpen(true)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setPlayerOpen(true); }}><Cover track={active}/><div><strong>{active.title}</strong><span>{active.artist}</span></div><button className={liked.includes(active.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(active.id)}><Heart size={16} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/></button></div>
-      <div className="player-center"><div className="player-controls"><button aria-label="Shuffle"><Shuffle size={16}/></button><button onClick={prevTrack} aria-label="Previous"><SkipBack size={18} fill="currentColor"/></button><button className="play-main" onClick={() => setPlaying(!playing)} aria-label="Play or pause">{playing ? <Pause size={18} fill="currentColor"/> : <Play size={18} fill="currentColor"/>}</button><button onClick={nextTrack} aria-label="Next"><SkipForward size={18} fill="currentColor"/></button><button aria-label="Repeat"><Repeat2 size={16}/></button></div><div className="progress-row"><span>0:42</span><div className="progress-track"><div className="progress-fill"/></div><span>{active.duration}</span></div></div>
+      <div className="player-center"><div className="player-controls"><button aria-label="Shuffle"><Shuffle size={16}/></button><button onClick={prevTrack} aria-label="Previous"><SkipBack size={18} fill="currentColor"/></button><button className="play-main" onClick={togglePlayback} aria-label="Play or pause">{playing ? <Pause size={18} fill="currentColor"/> : <Play size={18} fill="currentColor"/>}</button><button onClick={nextTrack} aria-label="Next"><SkipForward size={18} fill="currentColor"/></button><button aria-label="Repeat"><Repeat2 size={16}/></button></div><div className="progress-row"><span>0:42</span><div className="progress-track"><div className="progress-fill"/></div><span>{active.duration}</span></div></div>
       <div className="player-extra"><Volume2 size={18}/><div className="volume-track"><div/></div><button onClick={() => setFlowOpen(true)} title="Open Flow"><Sparkles size={18}/></button></div>
     </div>
 
@@ -191,7 +203,7 @@ export default function App() {
       <div className="full-player-content">
         <div className="full-player-art"><Cover track={active} large /></div>
         <div className="full-player-info"><span className="eyebrow">NOW PLAYING ON WHISPER</span><h2>{active.title}</h2><p>{active.artist}</p><div className="player-wave" aria-hidden="true">{Array.from({length:38},(_,i)=><i key={i} style={{height: `${12 + ((i*17)%34)}px`}} />)}</div></div>
-        {active.videoId ? <div className="youtube-embed-wrap"><iframe key={active.videoId} src={`https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1`} title={`Play ${active.title}`} allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This demo track has no playable audio source.</strong><span>Search a song and choose a result from the YouTube Music Songs tab.</span></div>}
+        {active.videoId ? <div className="youtube-embed-wrap"><iframe ref={playerFrame} key={active.videoId} src={`https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(typeof window !== 'undefined' ? window.location.origin : '')}`} title={`Play ${active.title}`} allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This demo track has no playable audio source.</strong><span>Search a song and choose a result from the YouTube Music Songs tab.</span></div>}
         <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
       </div>
     </div>}
