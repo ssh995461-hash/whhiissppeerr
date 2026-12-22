@@ -90,7 +90,7 @@ export default function App() {
     );
   }, [query, searchResults, mood, tab, liked]);
 
-  const playTrack = (track) => { setActive(track); setPlaying(true); setPlayerOpen(true); };
+  const playTrack = (track) => { setActive(track); setPlaying(Boolean(track.videoId)); setPlayerOpen(true); };
   const toggleLike = (id) => setLiked(old => old.includes(id) ? old.filter(x => x !== id) : [...old, id]);
   const nextTrack = () => {
     const index = tracks.findIndex(t => t.id === active.id);
@@ -191,7 +191,7 @@ export default function App() {
       <div className="full-player-content">
         <div className="full-player-art"><Cover track={active} large /></div>
         <div className="full-player-info"><span className="eyebrow">NOW PLAYING ON WHISPER</span><h2>{active.title}</h2><p>{active.artist}</p><div className="player-wave" aria-hidden="true">{Array.from({length:38},(_,i)=><i key={i} style={{height: `${12 + ((i*17)%34)}px`}} />)}</div></div>
-        {active.videoId ? <div className="youtube-embed-wrap"><iframe key={active.videoId} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0`} title={`Play ${active.title}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This item has no playable video ID.</strong><span>Choose a song result from the Songs tab to play it here.</span></div>}
+        {active.videoId ? <div className="youtube-embed-wrap"><iframe key={active.videoId} src={`https://www.youtube.com/embed/${encodeURIComponent(active.videoId)}?autoplay=1&playsinline=1&rel=0&enablejsapi=1`} title={`Play ${active.title}`} allow="autoplay; encrypted-media; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div> : <div className="player-unavailable"><Music2 size={25}/><strong>This demo track has no playable audio source.</strong><span>Search a song and choose a result from the YouTube Music Songs tab.</span></div>}
         <div className="full-player-actions"><button onClick={() => toggleLike(active.id)} className={liked.includes(active.id) ? 'liked' : ''}><Heart size={19} fill={liked.includes(active.id) ? 'currentColor' : 'none'}/> Like</button><button onClick={() => setPlayerOpen(false)}>Minimise player</button></div>
       </div>
     </div>}
