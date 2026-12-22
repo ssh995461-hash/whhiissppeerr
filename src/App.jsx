@@ -152,7 +152,7 @@ export default function App() {
           {!searchLoading && query.trim().length === 1 && <div className="search-status">Type at least 2 characters to search.</div>}
           {visibleTracks.map((track, i) => <article className="track-card" key={track.id}>
             <button className="art-button" onClick={() => playTrack(track)}><Cover track={track}/><span className="art-play"><Play size={19} fill="currentColor"/></span></button>
-            <div className="track-meta"><div><strong>{track.title}</strong><span>{track.artist}</span></div>
+            <div className="track-meta"><div className="track-copy"><strong>{track.title}</strong><span>{track.artist}</span><a className="youtube-link" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${track.title} ${track.artist}`) }`} target="_blank" rel="noreferrer">Find on YouTube ↗</a></div>
               <button className={liked.includes(track.id) ? 'like-button liked' : 'like-button'} onClick={() => toggleLike(track.id)} aria-label="Like song"><Heart size={17} fill={liked.includes(track.id) ? 'currentColor' : 'none'}/></button>
             </div>
           </article>)}
