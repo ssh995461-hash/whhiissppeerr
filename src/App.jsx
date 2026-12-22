@@ -145,7 +145,10 @@ export default function App() {
   const toggleLike = (id) => setLiked(old => { const next = old.includes(id) ? old.filter(x => x !== id) : [...old, id]; try { localStorage.setItem('whisper-liked', JSON.stringify(next)); } catch {} return next; });
   const sendPlayerCommand = (func) => {
     const frame = playerFrame.current;
-    if (frame?.contentWindow) frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube.com');
+    // The iframe uses youtube-nocookie.com, so messages must target that exact origin.
+    if (frame?.contentWindow) {
+      frame.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: [] }), 'https://www.youtube-nocookie.com');
+    }
   };
   const togglePlayback = () => {
     if (!active.videoId) { setPlayerOpen(true); setPlaying(false); return; }
